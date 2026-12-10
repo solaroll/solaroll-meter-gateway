@@ -2,6 +2,30 @@
 
 Architecture and product decisions for this repo, newest first. Add an entry whenever a choice is made that the PRD, SPEC or standards do not already settle. Never edit an old entry; if a decision changes, add a new entry that supersedes it.
 
+## 2026-12-11: The gateway keeps state in JSON files, one per meter
+
+- Status: accepted
+- Context: accepted reports must survive a restart until the chain confirms them, and command state must too.
+- Decision: one JSON file per meter plus an event cursor under `DATA_DIR`, written to a temporary file and renamed into place. One gateway process per data directory.
+- Reason: a few small files per meter need no database server; the rename keeps every file whole after a crash.
+- Consequences: running two gateway processes on one directory is not supported. Moving to SQLite or Postgres is a candidate when one gateway serves thousands of meters.
+
+## 2026-12-11: The contract client loads on first use
+
+- Status: accepted
+- Context: the first testnet run crashed at start-up because one RPC call failed.
+- Decision: the meter contract client is loaded on first use and loaded again after a failure; event reads and submissions retry on the next round.
+- Reason: a gateway must keep accepting reports while Stellar RPC is briefly unreachable.
+- Consequences: a wrong `METER_CONTRACT_ID` shows up in the log on the first chain call, not at start-up.
+
+## 2026-12-11: Integers sent as JSON numbers are refused
+
+- Status: accepted
+- Context: Fastify converts types by default, so `"wh": 1500` would be accepted as `"1500"`.
+- Decision: type coercion is off; integers must be decimal strings, as the protocol says.
+- Reason: a JSON number above 2^53 has already lost precision before the gateway sees it.
+- Consequences: a meter that sends numbers gets `400 INVALID_PARAMS`.
+
 ## 2026-12-10: HTTPS with meter polling in protocol v1, not MQTT
 
 - Status: accepted
