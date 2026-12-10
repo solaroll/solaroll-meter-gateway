@@ -3,11 +3,9 @@ import type { FastifyInstance } from "fastify";
 import { loadConfig } from "../src/config.js";
 import { VERSION, buildServer } from "../src/server.js";
 
-const config = loadConfig({
-  STELLAR_NETWORK: "testnet",
-  STELLAR_RPC_URL: "https://soroban-testnet.stellar.org",
-  STELLAR_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015",
-});
+import { validEnv } from "./support/env.js";
+
+const config = loadConfig(validEnv);
 
 let app: FastifyInstance | undefined;
 

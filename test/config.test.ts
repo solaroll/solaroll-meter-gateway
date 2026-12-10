@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config.js";
-
-const valid = {
-  STELLAR_NETWORK: "testnet",
-  STELLAR_RPC_URL: "https://soroban-testnet.stellar.org",
-  STELLAR_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015",
-};
+import { validEnv as valid } from "./support/env.js";
 
 describe("loadConfig", () => {
   it("reads a valid environment and fills the defaults", () => {
-    expect(loadConfig(valid)).toEqual({ ...valid, PORT: 8080, LOG_LEVEL: "info" });
+    expect(loadConfig(valid)).toEqual({
+      ...valid,
+      PORT: 8080,
+      LOG_LEVEL: "info",
+      DATA_DIR: "./data",
+      OFF_GRACE_SECS: 900,
+      EVENT_POLL_SECS: 5,
+    });
   });
 
   it("coerces PORT from a string", () => {
@@ -24,6 +26,17 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...valid, STELLAR_RPC_URL: "http://localhost:8000" })).toThrow(
       /https/,
     );
+  });
+
+  it("refuses a malformed gateway secret without echoing it", () => {
+    try {
+      loadConfig({ ...valid, GATEWAY_SECRET: "SNOTASECRETATALL" });
+      expect.unreachable();
+    } catch (error) {
+      const issues = (error as ConfigError).issues.join("\n");
+      expect(issues).toContain("GATEWAY_SECRET");
+      expect(issues).not.toContain("SNOTASECRETATALL");
+    }
   });
 
   it("lists every problem at once", () => {
