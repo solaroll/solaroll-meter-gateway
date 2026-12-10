@@ -22,7 +22,8 @@
     "start": "node dist/index.js",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "simulate": "tsx src/simulator.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
