@@ -44,8 +44,15 @@ jobs:
         run: docker build -t solaroll-meter-gateway:ci .
       - name: Start it and check /health
         run: |
+          # A throwaway key and a dummy contract id: the check needs only a valid configuration.
+          secret="$(docker run --rm --entrypoint node solaroll-meter-gateway:ci -e \
+            "import('@stellar/stellar-sdk').then((s) => console.log(s.Keypair.random().secret()))")"
+          contract="$(docker run --rm --entrypoint node solaroll-meter-gateway:ci -e \
+            "import('@stellar/stellar-sdk').then((s) => console.log(s.StrKey.encodeContract(Buffer.alloc(32, 1))))")"
           docker run -d --name gateway --network host \
             -e STELLAR_NETWORK=testnet \
+            -e METER_CONTRACT_ID="$contract" \
+            -e GATEWAY_SECRET="$secret" \
             -e STELLAR_RPC_URL=https://soroban-testnet.stellar.org \
             -e "STELLAR_NETWORK_PASSPHRASE=Test SDF Network ; September 2015" \
             solaroll-meter-gateway:ci
