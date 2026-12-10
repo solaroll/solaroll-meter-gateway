@@ -38,7 +38,7 @@ flowchart LR
 | M1 contracts (in `solaroll-contracts`) | done, on testnet |
 | M2 gateway and simulator: a simulated meter goes on after a top-up and off when credit runs out, on testnet | done (run of 2026-12-11 below) |
 
-Testnet only. See [`HANDOFF.md`](HANDOFF.md) for the current state and the next step.
+Testnet only. Threat model: [`docs/THREAT_MODEL.md`](https://github.com/solaroll/solaroll-contracts/blob/main/docs/THREAT_MODEL.md) in `solaroll-contracts`. See [`HANDOFF.md`](HANDOFF.md) for the current state and the next step.
 
 ## Quick start
 
