@@ -8,25 +8,24 @@ Last updated: 2026-12-10
 
 Owner accounts: the GitHub organization `solaroll` is owned by **OTimileyin** and **akinyemi07** (both owners). OTimileyin builds this repo and `solaroll-contracts`, committing as `OTimileyin <279148355+OTimileyin@users.noreply.github.com>`; akinyemi07 builds `solaroll-operator-web` under his own account. No AI co-author lines; merges are done locally (`docs/standards/11-wave-launch.md`, Part A).
 
-M0 bootstrap is done: protocol v1 and the API are specified, the service starts with validated config and `/health`, the usage and command messages are encoded and checked with tests, and CI runs lint, typecheck, tests, build, a container health check, audit and secret scan.
+M0 and M2 are done. The gateway accepts signed usage reports, checks them like the contract does, keeps them on disk and submits them in order as `solaroll-gateway`; it turns `power_off` and `topped_up` events into signed on/off commands with a grace period. `npm run simulate` is a household meter. On 2026-12-11 the full loop ran on testnet (README, "Testnet demo"): on after a top-up, off after credit ran out and the grace period passed, on again after a top-up.
 
 ## Done in the last session
 
-- `docs/METER_PROTOCOL.md` v1: usage reports, signed on/off commands, retries, grace period, emergency override.
-- `docs/API.md`: guarantees, configuration (M0 and M2), routes and errors.
-- `src/config.ts`, `src/server.ts`, `src/protocol.ts` with tests; Dockerfile; CI.
+- `src/chain.ts` (meter reads, `report_usage`, events), `src/store.ts` (JSON files per meter), `src/gateway.ts` (reports, queue, commands), routes in `src/server.ts`, the loop in `src/index.ts`, `src/simulator.ts`.
+- 35 tests: config, store, event parsing, gateway behaviour with a fake chain, routes.
 
 ## In progress
 
-- Nothing uncommitted.
+- Nothing uncommitted. The local `.env` and `data/` are gitignored.
 
 ## Next step
 
-M2 starts after `solaroll-contracts` M1 is deployed to testnet. Then, in order: add `@stellar/stellar-sdk`; `src/chain.ts` (submit `report_usage`, read `power_off` and `topped_up` events); `src/queue.ts` (on-disk queue per meter, ordered resubmission); the usage and command routes; `src/commands.ts` with the grace period; `src/simulator/` and `npm run simulate`; a scripted testnet test: top-up turns the simulated meter on, usage runs credit out, the meter turns off.
+M4 (Wave-ready): write the Wave issues. Good candidates: rate limiting (`RATE_LIMITED` is documented but not enforced; add `@fastify/rate-limit`), the operator emergency-override route, a domain separator in the signed messages (with `solaroll-contracts`), Postgres or SQLite storage, MQTT transport, a hosted demo gateway.
 
 ## Open questions
 
-- Where the gateway runs for the M2 demo (a small container host or a laptop with a tunnel).
+- Where the gateway runs for a public demo (a small container host or a laptop with a tunnel).
 
 ## Things that will bite you
 
