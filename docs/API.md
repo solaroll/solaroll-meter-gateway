@@ -61,5 +61,5 @@ Every error has the same shape and never contains internal details:
 
 | Script | M | What it does |
 | --- | --- | --- |
-| `npm run dev` | M0 | the service with reload |
+| `npm run dev` | M0 | the service with reload, reading `.env` |
 | `npm run simulate` | M2 | a simulated household meter against a running gateway |

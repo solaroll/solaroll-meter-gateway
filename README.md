@@ -35,8 +35,8 @@ flowchart LR
 | Milestone | State |
 | --- | --- |
 | M0 bootstrap: protocol v1, API, config, health, message encoding, CI | done |
-| M1 contracts (in `solaroll-contracts`) | next |
-| M2 gateway and simulator: a simulated meter goes on after a top-up and off when credit runs out, on testnet | planned |
+| M1 contracts (in `solaroll-contracts`) | done, on testnet |
+| M2 gateway and simulator: a simulated meter goes on after a top-up and off when credit runs out, on testnet | done (run of 2026-12-11 below) |
 
 Testnet only. See [`HANDOFF.md`](HANDOFF.md) for the current state and the next step.
 
@@ -48,10 +48,32 @@ Requirements: Node.js 22 or later.
 git clone https://github.com/solaroll/solaroll-meter-gateway.git
 cd solaroll-meter-gateway
 npm ci
-cp .env.example .env      # testnet defaults; M2 variables are not read yet
+cp .env.example .env      # then set METER_CONTRACT_ID and GATEWAY_SECRET
 npm test
 npm run dev               # then: curl localhost:8080/health
 ```
+
+## Testnet demo with the simulated meter
+
+Ids are in `deployments/testnet.json` in `solaroll-contracts`. Identities live in the Stellar CLI key store: `solaroll-gateway` is the gateway the meter contract trusts, `solaroll-admin` issues the test USDC, and any funded identity can act as operator.
+
+```bash
+# .env: METER_CONTRACT_ID from deployments/testnet.json, GATEWAY_SECRET from `stellar keys secret solaroll-gateway`.
+# OFF_GRACE_SECS=20 makes the demo quick.
+npm run dev
+npm run simulate -- init     # prints meter_id and device_key
+stellar contract invoke --id <meter> --source-account solaroll-operator --network testnet -- \
+  register_meter --operator solaroll-operator --meter_id <meter_id> --device_key <device_key> \
+  --household <any G address> --tariff_per_kwh 2000000
+stellar contract invoke --id <meter> --source-account solaroll-admin --network testnet -- \
+  top_up --payer solaroll-admin --meter_id <meter_id> --amount 1000000
+npm run simulate -- poll           # relay on
+npm run simulate -- report 2000    # 2 kWh costs more than the 0.1 USDC credit
+# wait for the report to confirm and OFF_GRACE_SECS to pass
+npm run simulate -- poll           # relay off
+```
+
+Run of 2026-12-11: the relay went on after a 0.1 USDC top-up, a 2 kWh report took credit to zero and emitted `power_off`, the gateway issued `off` after the grace period, and a second top-up turned the relay back on. The operator could claim the 0.1 USDC charged.
 
 With Docker:
 
