@@ -91,16 +91,27 @@ export function parseEvent(topic: unknown[], value: unknown): MeterEvent | null 
 }
 
 /** The real chain: the meter contract's spec fetched from the network, signed with the gateway key. */
-export async function stellarChain(config: Config): Promise<Chain> {
+export function stellarChain(config: Config): Chain {
   const keypair = Keypair.fromSecret(config.GATEWAY_SECRET);
   const { signTransaction } = basicNodeSigner(keypair, config.STELLAR_NETWORK_PASSPHRASE);
-  const client = (await Client.from({
-    contractId: config.METER_CONTRACT_ID,
-    networkPassphrase: config.STELLAR_NETWORK_PASSPHRASE,
-    rpcUrl: config.STELLAR_RPC_URL,
-    publicKey: keypair.publicKey(),
-    signTransaction,
-  })) as unknown as MeterMethods;
+  // Loaded on first use and again after a failure, so an RPC outage at start-up is not fatal.
+  let loaded: Promise<MeterMethods> | null = null;
+  const meterClient = (): Promise<MeterMethods> => {
+    loaded ??= Client.from({
+      contractId: config.METER_CONTRACT_ID,
+      networkPassphrase: config.STELLAR_NETWORK_PASSPHRASE,
+      rpcUrl: config.STELLAR_RPC_URL,
+      publicKey: keypair.publicKey(),
+      signTransaction,
+    }).then(
+      (client) => client as unknown as MeterMethods,
+      (error: unknown) => {
+        loaded = null;
+        throw error;
+      },
+    );
+    return loaded;
+  };
   const server = new rpc.Server(config.STELLAR_RPC_URL);
   const filters: rpc.Api.EventFilter[] = [
     { type: "contract", contractIds: [config.METER_CONTRACT_ID] },
@@ -110,7 +121,7 @@ export async function stellarChain(config: Config): Promise<Chain> {
     getMeter: (meterId) =>
       call(async () => {
         try {
-          const { result } = await client.get_meter({ meter_id: Buffer.from(meterId) });
+          const { result } = await (await meterClient()).get_meter({ meter_id: Buffer.from(meterId) });
           return {
             device_key: Uint8Array.from(result.device_key),
             last_seq: result.last_seq,
@@ -127,7 +138,7 @@ export async function stellarChain(config: Config): Promise<Chain> {
 
     reportUsage: ({ meterId, wh, reportSeq, signature }) =>
       call(async () => {
-        const tx = await client.report_usage({
+        const tx = await (await meterClient()).report_usage({
           gateway: keypair.publicKey(),
           meter_id: Buffer.from(meterId),
           wh,

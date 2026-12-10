@@ -8,7 +8,7 @@ import { Store } from "./store.js";
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const store = new Store(config.DATA_DIR);
-  const chain = await stellarChain(config);
+  const chain = stellarChain(config);
   const key = Keypair.fromSecret(config.GATEWAY_SECRET);
 
   // The gateway logs through the server's logger, which exists only once the server is built.
