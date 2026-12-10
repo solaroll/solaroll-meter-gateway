@@ -21,7 +21,7 @@ M0 and M2 are done. The gateway accepts signed usage reports, checks them like t
 
 ## Next step
 
-M4 (Wave-ready): write the Wave issues. Good candidates: rate limiting (`RATE_LIMITED` is documented but not enforced; add `@fastify/rate-limit`), the operator emergency-override route, a domain separator in the signed messages (with `solaroll-contracts`), Postgres or SQLite storage, MQTT transport, a hosted demo gateway.
+M4 is done here: 11 Wave issues (#1 to #11, labelled `wave`), covering rate limiting, the emergency override, protocol v2 (blocked by solaroll/solaroll-contracts#6), metrics, backoff, an end-to-end CI run, SQLite storage, readiness and simulator work. The threat model is in `solaroll-contracts` `docs/THREAT_MODEL.md`. Next: apply to Drips Wave; during a Wave, review within 24 hours.
 
 ## Open questions
 
