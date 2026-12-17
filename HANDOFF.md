@@ -21,6 +21,8 @@ M0 and M2 are done. The gateway accepts signed usage reports, checks them like t
 
 ## Next step
 
+Repo upkeep, spread out so the history grows steadily: security checks (Dependabot, dependency review, ClamAV scan) were added on 2026-12-17. Week of 2026-12-21: add a release workflow and tag `v0.1.0` (branch `chore/release-workflow`). Week of 2026-12-28: add `roadmap.md` (branch `docs/roadmap`). Both branches are prepared locally only.
+
 M4 is done here: 11 Wave issues (#1 to #11, labelled `wave`), covering rate limiting, the emergency override, protocol v2 (blocked by solaroll/solaroll-contracts#6), metrics, backoff, an end-to-end CI run, SQLite storage, readiness and simulator work. The threat model is in `solaroll-contracts` `docs/THREAT_MODEL.md`. Next: apply to Drips Wave; during a Wave, review within 24 hours.
 
 ## Open questions
