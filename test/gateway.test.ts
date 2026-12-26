@@ -74,6 +74,52 @@ describe("submitQueued", () => {
   });
 });
 
+describe("submitQueued while the chain call is in flight", () => {
+  /** A chain whose reportUsage waits until the test releases it. */
+  function slowSetup() {
+    const base = setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = base.chain.reportUsage.bind(base.chain);
+    base.chain.reportUsage = async (args) => {
+      await gate;
+      return original(args);
+    };
+    return { ...base, release };
+  }
+
+  it("keeps a report accepted while the chain call was waiting", async () => {
+    const { gateway, store, chain, release } = slowSetup();
+    await gateway.acceptUsage(meterId, signed(10n, 1n));
+
+    const submitting = gateway.submitQueued();
+    await gateway.acceptUsage(meterId, signed(10n, 2n)); // arrives during the await
+    release();
+    await submitting;
+
+    // Report 2 was not lost: it is submitted in the same round and last_seq stays 2.
+    expect(chain.submitted).toEqual([1n, 2n]);
+    expect(store.get(meterId)?.last_seq).toBe("2");
+    expect(store.get(meterId)?.queue).toEqual([]);
+  });
+
+  it("keeps a power_off handled while the chain call was waiting", async () => {
+    const { gateway, store, release } = slowSetup();
+    await gateway.acceptUsage(meterId, signed(10n, 1n));
+
+    const submitting = gateway.submitQueued();
+    gateway.onEvent({ type: "power_off", meterId }, 100); // arrives during the await
+    release();
+    await submitting;
+
+    expect(store.get(meterId)?.command.off_at).toBe(100 + GRACE);
+    gateway.issueDueCommands(100 + GRACE);
+    expect(store.get(meterId)?.command.state).toBe("off");
+  });
+});
+
 describe("commands", () => {
   async function current(gateway: Gateway, key: Keypair) {
     const command = await gateway.command(meterId);

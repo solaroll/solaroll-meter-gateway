@@ -108,12 +108,14 @@ export class Gateway {
   /**
    * Submits every queued report, oldest first per meter. A network failure
    * leaves the report queued for the next round; a rejection drops it.
+   * The meter's state is read again after every chain call, because reports
+   * and events are handled while the call waits.
    */
   async submitQueued(): Promise<void> {
-    for (const [meterId, initial] of this.store.all()) {
-      let state = initial;
-      while (state.queue.length > 0) {
-        const [next, ...rest] = state.queue as [MeterState["queue"][number], ...MeterState["queue"]];
+    for (const [meterId] of this.store.all()) {
+      for (;;) {
+        const next = this.store.get(meterId)?.queue[0];
+        if (!next) break;
         try {
           await this.chain.reportUsage({
             meterId: fromHex(meterId, 32, "meter_id"),
@@ -130,8 +132,13 @@ export class Gateway {
           const level = error.code === MeterErrorCode.ReplayedReport ? "info" : "warn";
           this.log[level]({ meterId, report_seq: next.report_seq, code: error.code }, "report rejected by the chain; dropped");
         }
-        state = { ...state, queue: rest };
-        this.store.save(meterId, state);
+        const current = this.store.get(meterId);
+        if (current) {
+          this.store.save(meterId, {
+            ...current,
+            queue: current.queue.filter((report) => report.report_seq !== next.report_seq),
+          });
+        }
       }
     }
   }
